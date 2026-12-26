@@ -41,7 +41,7 @@ export function createGame(opts) {
 const idle = () => ({ dx: 0, dy: 0, bomb: false });
 function makePlayer(slot, at, stats, cpu) {
   return { id: 'p' + slot, slot, x: at.x, y: at.y, alive: true, stats, dir: 'down', moving: false, inv: slot >= 0 ? 0 : 0,
-    cpu, deadT: 0, walkT: 0, kills: 0 };
+    cpu, deadT: 0, walkT: 0, placedAt: -1, kills: 0 };
 }
 
 export const bombAt = (game, x, y) => game.bombs.find((b) => !b.exploded && b.x === x && b.y === y) || null;
@@ -105,6 +105,7 @@ export function placeBomb(game, p) {
   const b = { id: game.nextBombId++, x, y, power: p.stats.power, fuse: FUSE, owner: p.id, exploded: false, passers: new Set() };
   for (const q of game.players) if (q.alive && overlaps(q, b)) b.passers.add(q.id);
   game.bombs.push(b);
+  p.placedAt = game.time;
   game.events.push({ type: 'place', x, y });
   return true;
 }
@@ -237,8 +238,12 @@ export function stepGame(game, dt, inputs = []) {
       if (p.cpu.input.bomb) p.cpu.input = { ...p.cpu.input, bomb: false };
     }
     if (inp.bomb) placeBomb(game, p);
+    const prevX = p.x, prevY = p.y;
     movePlayer(game, p, Math.sign(inp.dx || 0), inp.dx ? 0 : Math.sign(inp.dy || 0), moveSpeed(p.stats) * dt);
-    if (p.moving) p.walkT += dt;
+    // 벽에 막혔을 때는 걸음을 멈추고, 모퉁이에서는 미끄러진 거리까지 센다.
+    const distance = Math.abs(p.x - prevX) + Math.abs(p.y - prevY);
+    p.moving = distance > 1e-6;
+    if (p.moving) p.walkT = (p.walkT + distance / 4) % (Math.PI / 6);
   }
   for (const b of game.bombs) for (const id of [...b.passers]) {
     const q = game.players.find((p) => p.id === id);
