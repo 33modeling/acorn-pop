@@ -1,5 +1,6 @@
 // Canvas 2D 그림. 그림 파일 없이 모두 코드로 그린다.
 import { getCell, HARD, SOFT } from './grid.js';
+import { dangerOf, FUSE } from './game.js';
 
 export const TS = 32;
 export const THEMES = {
@@ -127,33 +128,73 @@ function drawExit(ctx, ex, t) {
   ctx.fillStyle = '#9b6b3d'; ctx.fillRect(px + 6, py + 4, 20, 3);
 }
 
-export function drawSquirrel(ctx, cx, cy, col, dir, walkT, alive, scale = 1) {
-  ctx.save(); ctx.translate(cx, cy); ctx.scale(scale, scale);
-  const bob = alive ? Math.abs(Math.sin(walkT * 12)) * 2 : 0;
-  const face = dir === 'left' ? -1 : 1;
+export function squirrelPose(p, t) {
+  const phase = p.walkT * 12;
+  const run = p.alive && p.moving;
+  const stride = run ? Math.sin(phase) : 0;
+  const lift = run ? Math.cos(phase) : 0;
+  const reach = Math.max(0, 1 - (t - p.placedAt) / 0.28);
+  const fall = p.alive ? 0 : Math.min(1, p.deadT * 4);
+  return { stride, lift, reach, fall,
+    tail: run ? Math.sin(phase - 0.75) * 0.32 : Math.sin(t * 3.5) * 0.16,
+    y: (run ? -Math.abs(stride) * 2 : Math.sin(t * 3) * 0.55) + 2.7 * reach + 3 * fall };
+}
+
+export function drawSquirrel(ctx, cx, cy, col, dir, walkT, alive, scale = 1, player = null, t = walkT) {
+  const p = player || { walkT, moving: true, alive, deadT: 0, placedAt: -1 };
+  const { stride, lift, reach, fall, tail, y } = squirrelPose(p, t);
+  const side = dir === 'left' || dir === 'right';
+  const rear = dir === 'up';
+  ctx.save(); ctx.translate(cx, cy); ctx.scale(dir === 'left' ? -scale : scale, scale);
   ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.beginPath(); ctx.ellipse(0, 13, 10, 3.5, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.translate(0, -bob);
-  // 꼬리
-  ctx.fillStyle = col.tail; ctx.beginPath(); ctx.ellipse(-9 * face, -2, 7, 12, -0.4 * face, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = col.body; ctx.beginPath(); ctx.ellipse(-10 * face, -8, 5, 7, -0.6 * face, 0, Math.PI * 2); ctx.fill();
-  // 몸
-  ctx.fillStyle = col.body; ctx.beginPath(); ctx.ellipse(0, 4, 8, 9, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = col.belly; ctx.beginPath(); ctx.ellipse(1 * face, 6, 4.5, 6, 0, 0, Math.PI * 2); ctx.fill();
-  // 목도리
-  ctx.fillStyle = col.scarf; rr(ctx, -7, -3, 14, 4, 2); ctx.fill();
-  // 머리
-  ctx.fillStyle = col.body; circle(ctx, 1 * face, -9, 8); ctx.fill();
-  ctx.beginPath(); ctx.moveTo(-6, -13); ctx.lineTo(-4, -20); ctx.lineTo(-1, -15); ctx.fill();
-  ctx.beginPath(); ctx.moveTo(7, -13); ctx.lineTo(5, -20); ctx.lineTo(2, -15); ctx.fill();
-  ctx.fillStyle = col.belly; circle(ctx, 3 * face, -6, 4); ctx.fill();
-  if (alive) {
-    ctx.fillStyle = '#20150e';
-    if (dir === 'up') { /* 뒤통수 */ } else { circle(ctx, -1 + 2 * face, -10, 1.6); ctx.fill(); circle(ctx, 4 + 2 * face, -10, 1.6); ctx.fill(); }
-    ctx.fillStyle = '#3a2418'; circle(ctx, 4 * face, -6.5, 1.3); ctx.fill();
-  } else {
-    ctx.strokeStyle = '#20150e'; ctx.lineWidth = 1.5;
-    for (const ex of [-1, 4]) { ctx.beginPath(); ctx.moveTo(ex - 1.5, -11.5); ctx.lineTo(ex + 1.5, -8.5); ctx.moveTo(ex + 1.5, -11.5); ctx.lineTo(ex - 1.5, -8.5); ctx.stroke(); }
+  function plume() {
+    ctx.save(); ctx.translate(rear ? -2 : -5, 8 + y); ctx.rotate(tail - 0.34 * reach - 0.5 * fall);
+    ctx.fillStyle = col.tail; ctx.beginPath(); ctx.ellipse(-4, -9, 6.5, 11.5, -0.38, 0, Math.PI * 2); ctx.fill();
+    ctx.translate(-5, -14); ctx.rotate(tail * 0.65 - lift * 0.18);
+    ctx.fillStyle = col.body; ctx.beginPath(); ctx.ellipse(0, -1, 5.6, 7.5, -0.5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = col.belly; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(-4, -2); ctx.bezierCurveTo(-5, -8, 3, -7, 1, -2); ctx.stroke();
+    ctx.restore();
   }
+  if (!rear) plume();
+  for (const foot of [-1, 1]) {
+    const x = side ? foot * (p.moving ? 5.7 * stride : 2.8) + 1 : foot * 4;
+    const h = 12 - Math.max(0, foot * lift) * 3.4 + (side ? 0 : foot * stride * 1.6);
+    ctx.fillStyle = foot < 0 ? col.tail : col.body;
+    ctx.beginPath(); ctx.ellipse(x, h, 3.8, 2.4, -foot * stride * 0.28, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.save(); ctx.translate(stride * 0.6, y); ctx.rotate(reach * 0.17 + fall * 0.78);
+  ctx.fillStyle = col.body; ctx.beginPath(); ctx.ellipse(0, 4, 8, 8.6, 0, 0, Math.PI * 2); ctx.fill();
+  if (!rear) { ctx.fillStyle = col.belly; ctx.beginPath(); ctx.ellipse(side ? 1.5 : 0, 6, 4.5, 5.3, 0, 0, Math.PI * 2); ctx.fill(); }
+  for (const paw of [-1, 1]) {
+    const x = paw * 5 + (side ? 3 * paw * stride + 4 * reach : 0);
+    const h = 5 + lift * paw * 2 + 4 * reach;
+    ctx.strokeStyle = col.tail; ctx.lineWidth = 3; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(paw * 5, 0); ctx.lineTo(x, h); ctx.stroke();
+    ctx.fillStyle = col.belly; circle(ctx, x, h, 1.8); ctx.fill();
+  }
+  ctx.fillStyle = col.scarf; rr(ctx, -7, -3, 14, 4, 2); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(-4, -2); ctx.lineTo(-11, -4 + 2 * lift); ctx.lineTo(-9, 1 + 2 * lift); ctx.lineTo(-4, 0); ctx.fill();
+  ctx.translate(side ? 1.1 : 0, -9);
+  ctx.rotate(-0.08 * stride + 0.16 * reach);
+  ctx.fillStyle = col.body; circle(ctx, 0, 0, 8); ctx.fill();
+  for (const ear of [-1, 1]) {
+    ctx.beginPath(); ctx.moveTo(ear * 6, -4); ctx.lineTo(ear * (5 + 0.9 * lift), -11); ctx.lineTo(ear, -6); ctx.fill();
+  }
+  if (!rear || !alive) {
+    const face = side ? 2 : 0;
+    ctx.fillStyle = col.belly; ctx.beginPath(); ctx.ellipse(face, 3.4, 4.7, 3.5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#3a2418'; circle(ctx, face + (side ? 1 : 0), 2.5, 1.25); ctx.fill();
+    ctx.fillStyle = ctx.strokeStyle = '#20150e'; ctx.lineWidth = 1.35;
+    for (const eye of [face - 3, face + 3]) {
+      if (!alive) {
+        ctx.beginPath(); ctx.moveTo(eye - 1.3, -2.3); ctx.lineTo(eye + 1.3, 0.3); ctx.moveTo(eye + 1.3, -2.3); ctx.lineTo(eye - 1.3, 0.3); ctx.stroke();
+      } else if (t % 3.8 > 3.67 || p.inv > 1.3) ctx.fillRect(eye - 1.5, -1, 3, 1);
+      else { circle(ctx, eye, -1.2, 1.5); ctx.fill(); }
+    }
+  }
+  ctx.restore();
+  if (rear) plume();
   ctx.restore();
 }
 
@@ -290,7 +331,27 @@ export function drawGame(ctx, game, themeId, t) {
     }
     ctx.globalAlpha = 1;
   }
-  for (const b of game.bombs) drawAcorn(ctx, b.x * TS + TS / 2, b.y * TS + TS / 2 + 1, 0.85 + (b.fuse < 0.6 ? 0.12 : 0), t * (b.fuse < 0.8 ? 2 : 1), 1);
+  // 현재 벽과 연쇄를 반영해 반 초 안에 불이 닿을 바닥에만 모서리 표시를 남긴다.
+  if (game.bombs.length) {
+    const danger = dangerOf(game);
+    ctx.save();
+    for (let i = 0; i < danger.length; i++) {
+      if (danger[i] <= 0 || danger[i] > 0.5) continue;
+      const x = i % g.w, y = Math.floor(i / g.w);
+      if (getCell(g, x, y) === SOFT) continue;
+      ctx.fillStyle = '#9b3120';
+      for (const dx of [3, TS - 6]) for (const dy of [3, TS - 6]) ctx.fillRect(x * TS + dx, y * TS + dy, 3, 3);
+    }
+    for (const b of game.bombs) {
+      const cx = b.x * TS + TS / 2, cy = b.y * TS + TS / 2 + 1;
+      const left = danger[b.y * g.w + b.x];
+      drawAcorn(ctx, cx, cy, left < 0.6 ? 0.97 : 0.85, t * (left < 0.8 ? 2 : 1), 1);
+      ctx.lineWidth = 3; ctx.strokeStyle = '#431f17'; ctx.beginPath(); ctx.arc(cx, cy, 13, 0, 2 * Math.PI); ctx.stroke();
+      ctx.lineWidth = 2; ctx.strokeStyle = left < 0.6 ? '#ff7866' : '#fff8aa';
+      ctx.beginPath(); ctx.arc(cx, cy, 13, -Math.PI / 2, Math.PI * (Math.min(1, left / FUSE) * 2 - 0.5)); ctx.stroke();
+    }
+    ctx.restore();
+  }
   for (const f of game.flames.values()) drawFlame(ctx, f, t);
   for (const e of game.enemies) drawEnemy(ctx, e, t, e.x * TS + TS / 2, e.y * TS + TS / 2);
   for (const p of game.players) {
@@ -299,7 +360,7 @@ export function drawGame(ctx, game, themeId, t) {
     ctx.save();
     if (!p.alive) ctx.globalAlpha = Math.max(0, 1 - p.deadT / 1.2);
     else if (p.inv > 0 && Math.floor(t * 16) % 2 === 0) ctx.globalAlpha = 0.5;
-    drawSquirrel(ctx, p.x * TS + TS / 2, p.y * TS + TS / 2, col, p.dir, p.walkT, p.alive);
+    drawSquirrel(ctx, p.x * TS + TS / 2, p.y * TS + TS / 2, col, p.dir, p.walkT, p.alive, 1, p, game.time);
     if (p.stats.shield) { ctx.strokeStyle = '#3aa565'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.x * TS + TS / 2, p.y * TS + TS / 2 - 2, 15, 0, Math.PI * 2); ctx.stroke(); }
     ctx.restore();
     if (game.mode === 'versus' && p.alive) {
