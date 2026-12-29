@@ -45,3 +45,21 @@ npm run autoplay  # node scripts/autoplay.mjs
 3. 커밋하고 push한 뒤 `git ls-remote origin HEAD`가 내 커밋과 같은지 확인했다.
 4. 보고에 바뀐 점, 실행한 명령과 결과, 하지 못한 확인을 적었다.
 <!-- repo-navigation:end -->
+
+<!-- local-model:begin -->
+## 로컬 모델에 맡겨 볼 일
+
+새 PC에서 Muse Glimmer 30B나 Qwen4-35B-A3B 같은 로컬 모델로 작업할 때 이 목록에서 고른다. 두 모델은 글과 이미지를 읽고 글만 쓴다. 이 저장소에서 돌려 본 기록은 아직 없으니(2026-12-29) 한 번에 한 가지만 맡기고, 위 규칙과 검사로 결과를 확인한다.
+
+- `web/js/blast.js`의 `resolveChain`에서 연쇄 불꽃 셋이 같은 덤불에 닿는 시험을 `tests/blast.test.mjs`에 추가
+- `web/js/bot.js`의 `botThink`가 도토리를 놓은 뒤 막힌 길로 도망가는 배치 찾기와 수정
+- `web/js/items.js`의 `ITEMS` 설명 문구와 `applyItem`의 실제 효과·상한 대조
+- `web/js/save.js`의 `loadSave`에 없는 판 번호와 글자로 된 최고 점수를 넣는 시험 작성과 수정
+- `web/js/enemies.js`의 `updateEnemy`에서 적이 바위와 도토리 사이에서 멈추는 경우 찾기
+- 대전 화면 캡처를 읽고 `web/js/render.js`에서 캐릭터와 점수판이 겹치는 곳 수정
+
+로컬 모델만으로 안 되는 일:
+
+- 실제 키보드·터치·게임패드로 플레이 확인
+- 캐릭터 그림과 효과음 제작
+<!-- local-model:end -->
