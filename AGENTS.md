@@ -46,6 +46,15 @@ npm run autoplay  # node scripts/autoplay.mjs
 4. 보고에 바뀐 점, 실행한 명령과 결과, 하지 못한 확인을 적었다.
 <!-- repo-navigation:end -->
 
+<!-- guide-maintenance:begin -->
+## 작업 지침을 갱신할 때
+
+- 게임 원본과 빌드 결과를 구분한다. 화면 크기를 바꿔도 터치 지점과 실제 동작이 일치하고, 재시작 뒤 입력이 한 번씩만 처리돼야 한다. (`web/index.html`, `web/js/game.js`, `tests/bot.test.mjs`)
+- `package.json`을 바꾸면 `npm test`의 실행 조건과 통과 기준을 확인한다. 원본과 생성물의 위치, 검증 명령, 배포 절차가 달라지면 이 문서도 고친다.
+- 디자인 시안을 적용할 때는 해당 `DESIGN.md`를 참고하고 시안 이름, 적용 화면, 휴대폰과 태블릿에서 확인할 동작을 여기에 적는다.
+- 새 저장소를 만들면 그 코드와 설정을 조사해 첫 커밋에 루트 `AGENTS.md`를 포함한다. 목적, 편집 원본과 생성물, 검증한 명령과 통과 기준, 해당하는 배포 절차를 적고 첫 푸시 후 원격 파일을 확인한다.
+<!-- guide-maintenance:end -->
+
 <!-- local-model:begin -->
 ## 로컬 모델에 맡겨 볼 일
 
