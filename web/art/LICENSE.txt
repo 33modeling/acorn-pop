@@ -1,0 +1,16 @@
+도토리 펑 그림의 출처
+
+acorn.webp 한 장에 다람쥐, 적, 대장, 땅, 도토리, 불꽃, 효과, 아이콘이 들어 있다.
+만드는 코드와 원본: artwork-source/build.py, artwork-source/ninja-adventure/
+
+받은 그림을 자르고 다시 칠하고 늘려 만든 것
+  Ninja Adventure (Superpowers Asset Packs), 만든 이 Pixel-boy, Sparklin Labs, CC0 1.0
+  https://github.com/sparklinlabs/superpowers-asset-packs
+    적과 대장의 바탕     monsters
+    땅, 나무, 바위       tileset.png
+    연기, 물, 번쩍임     fx
+
+이 게임에 맞춰 새로 찍은 것
+  다람쥐의 꼬리와 목도리, 구르기, 도토리 넷, 불꽃 셋, 등돌, 우리, 굴, 불구멍, 아이콘
+
+CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/

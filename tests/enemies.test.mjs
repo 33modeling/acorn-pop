@@ -1,132 +1,52 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { makeEnemy, updateEnemy, hurtEnemy, walk } from '../web/js/enemies.js';
-import { getCell, HARD, SOFT, bfs } from '../web/js/grid.js';
+import { makeEnemy, ENEMY_TYPES } from '../web/js/enemies.js';
+import { getCell, FLOOR, SOFT, WATER } from '../web/js/grid.js';
 import { makeRng } from '../web/js/rng.js';
-import { gridFrom } from './helpers.mjs';
-import { dangerMap } from '../web/js/blast.js';
+import { gameFrom, run, bomb } from './helpers.mjs';
 
-function ctxOf(grid, { players = [], bombs = [], seed = 1 } = {}) {
-  const bombAt = (x, y) => bombs.find((b) => b.x === x && b.y === y) || null;
-  const pass = (x, y, e) => { const c = getCell(grid, x, y); return c !== HARD && (c !== SOFT || e.ghost) && !bombAt(x, y); };
-  return {
-    grid, rng: makeRng(seed), players,
-    passable: pass,
-    playerDist: (e) => (players.length ? bfs(grid, players[0].x, players[0].y, (x, y) => pass(x, y, e)) : null),
-    danger: () => dangerMap({ grid, bombAt, itemAt: () => false }, bombs),
-    countType: () => 0, spawnEnemy() {}, layBomb: () => false, placeSoft: () => false, freeCell: () => null, event() {},
-  };
-}
-const run = (e, ctx, sec) => { for (let i = 0; i < sec * 60; i++) updateEnemy(e, 1 / 60, ctx); };
+const ROOM = ['###########', '#.........#', '#.#.#.#.#.#', '#.........#', '#.#.#.#.#.#', '#.........#', '###########'];
+const LANE = ['###########', '#.........#', '###########'];
+function put(g, type, x, y, more = {}) { const e = Object.assign(makeEnemy(type, x, y, makeRng(3)), more); g.enemies.push(e); return e; }
+const away = (g, x = 1, y = 1) => { g.players[0].x = x; g.players[0].y = y; g.goal.done = true; g.godMode = true; };
 
-test('적은 바위·덤불·폭탄을 지나가지 않고 늘 칸 가운데를 따라 움직인다', () => {
-  const g = gridFrom(['#######', '#..+..#', '#.#.#.#', '#.....#', '#######']);
-  const e = makeEnemy('pine', 1, 1, makeRng(3));
-  const ctx = ctxOf(g, { bombs: [{ x: 1, y: 3, power: 1, fuse: 9 }] });
-  for (let i = 0; i < 600; i++) {
-    updateEnemy(e, 1 / 60, ctx);
-    const cx = Math.round(e.x), cy = Math.round(e.y);
-    assert.ok(getCell(g, cx, cy) !== HARD && getCell(g, cx, cy) !== SOFT, '막힌 칸에 들어감');
-    assert.ok(Math.abs(e.x - cx) < 1e-9 || Math.abs(e.y - cy) < 1e-9, '칸 줄을 벗어남');
-    assert.ok(!(cx === 1 && cy === 3), '폭탄 칸에 들어감');
+test('적은 막힌 칸에 들어가지 않고 칸 가운데 길을 따라 움직인다', () => {
+  for (const type of Object.keys(ENEMY_TYPES)) {
+    const g = gameFrom(['###########', '#....+....#', '#.#.#.#.#.#', '#..~...+..#', '#.#.#.#.#.#', '#.........#', '###########']); away(g); const e = put(g, type, 7, 5); g.bombs.push(bomb(3, 5, 1, 99));
+    let moved = 0, px = e.x, py = e.y; for (let i = 0; i < 900 && e.alive; i++) {
+      run(g, 1 / 60); if (!e.alive) break; moved += Math.abs(e.x - px) + Math.abs(e.y - py); px = e.x; py = e.y; if (e.air > 0 || e.under > 0) continue;
+      const c = getCell(g.grid, Math.round(e.x), Math.round(e.y)); if (!e.fly) assert.ok(c === FLOOR || c === SOFT || (e.ghost && c === WATER), `${type} 칸 ${c}`);
+      assert.ok(Math.abs(e.x - Math.round(e.x)) < 1e-6 || Math.abs(e.y - Math.round(e.y)) < 1e-6 || e.fly, `${type} 두 축`);
+    }
+    if (type !== 'slime') assert.ok(moved > 3, `${type} 움직인 거리 ${moved}`);
   }
 });
-
-test('안개불은 덤불을 뚫고 지나간다', () => {
-  const g = gridFrom(['#####', '#.+.#', '#####']);
-  const e = makeEnemy('wisp', 1, 1, makeRng(1));
-  const ctx = ctxOf(g);
-  let seen = false;
-  for (let i = 0; i < 900 && !seen; i++) { updateEnemy(e, 1 / 60, ctx); if (Math.round(e.x) === 3) seen = true; }
-  assert.ok(seen);
+test('통통개구리는 도토리를 뛰어넘는다', () => {
+  const g = gameFrom(LANE); away(g, 1, 1); const e = put(g, 'frog', 3, 1); g.bombs.push(bomb(5, 1, 1, 99)); let over = false; for (let i = 0; i < 1200 && !over; i++) { run(g, 1 / 60); over = e.x > 5.5; } assert.ok(over);
 });
-
-test('통통개구리는 막힐 때까지 곧게 간다', () => {
-  const g = gridFrom(['#########', '#.......#', '#########']);
-  const e = makeEnemy('frog', 1, 1, makeRng(1));
-  const ctx = ctxOf(g);
-  const xs = [];
-  for (let i = 0; i < 400; i++) { updateEnemy(e, 1 / 60, ctx); xs.push(e.x); }
-  // 오른쪽 끝(7)까지 갔다가 돌아온다
-  const top = Math.max(...xs);
-  assert.ok(top > 6.6, `가장 멀리 ${top}`);
-  const turn = xs.indexOf(top);
-  assert.ok(xs.slice(0, turn).every((x, i, a) => i === 0 || x >= a[i - 1]), '가는 중에 되돌아감');
+test('먹보는 도토리를 삼키고 부풀어 터진다', () => {
+  const g = gameFrom(LANE); away(g); const e = put(g, 'slime', 6, 1); g.bombs.push(bomb(4, 1, 1, 99)); const ev = run(g, 6); assert.ok(ev.some((q) => q.type === 'eat')); assert.ok(!e.alive); assert.ok(ev.some((q) => q.type === 'boom')); assert.equal(g.bombs.length, 0);
 });
-
-test('여우불은 가까운 사람을 쫓아간다(지름길)', () => {
-  const g = gridFrom(['#########', '#.......#', '#.#.#.#.#', '#.......#', '#########']);
-  const e = makeEnemy('fox', 7, 3, makeRng(1));
-  const p = { x: 1, y: 1, alive: true };
-  const ctx = ctxOf(g, { players: [p] });
-  run(e, ctx, 4);
-  assert.ok(Math.abs(e.x - 1) + Math.abs(e.y - 1) <= 1.01, `여우 위치 ${e.x},${e.y}`);
+test('도둑까치는 아이템을 훔치고, 물리치면 떨어뜨린다', () => {
+  const g = gameFrom(ROOM); away(g); g.items.set(7 + 5 * 64, 'fire'); const e = put(g, 'crow', 5, 5); run(g, 3); assert.equal(e.loot, 'fire'); g.bombs.push(bomb(Math.round(e.x), Math.round(e.y), 3, 0.01)); const ev = run(g, 0.3); assert.ok(!e.alive, '맞지 않음'); assert.ok(ev.some((q) => q.type === 'kill')); assert.ok([...g.items.values()].includes('fire'));
 });
-
-test('꾀돌이 두더지는 대체로 터질 줄의 칸에 들어가지 않는다', () => {
-  const g = gridFrom(['#######', '#.....#', '#.....#', '#.....#', '#######']);
-  let inside = 0, total = 0;
-  for (let seed = 1; seed <= 20; seed++) {
-    const e = makeEnemy('mole', 1, 2, makeRng(seed));
-    const bombs = [{ x: 3, y: 2, power: 2, fuse: 1.0 }];
-    const ctx = ctxOf(g, { bombs, seed });
-    run(e, ctx, 0.95);
-    total++;
-    const cx = Math.round(e.x), cy = Math.round(e.y);
-    if (cy === 2 || cx === 3) inside++;
+test('거북은 껍데기에 숨고, 차면 굴러가 다른 적을 쓰러뜨린다', () => {
+  const g = gameFrom(LANE); const e = put(g, 'turtle', 4, 1), f = put(g, 'pine', 8, 1, { wake: 99 }); e.wake = 99; g.bombs.push(bomb(4, 1, 1, 0.01)); g.players[0].x = 1; run(g, 0.7); assert.ok(e.alive && e.shell > 0); e.wake = 0; g.players[0].x = 1; g.players[0].hp = 3; const ev = run(g, 1.5, { dx: 1, dy: 0 }); assert.ok(!f.alive, '솔방울이가 남음'); assert.ok(ev.some((q) => q.type === 'kill' && q.enemy === 'pine' && q.mult > 1)); assert.equal(g.players[0].hurts, 0);
+});
+test('딱정이는 등을 닫으면 불꽃을 막는다', () => {
+  const g = gameFrom(LANE); away(g); const e = put(g, 'beetle', 6, 1, { curl: 1 }); g.bombs.push(bomb(5, 1, 2, 0.01)); const ev = run(g, 0.3); assert.ok(e.alive); assert.ok(ev.some((q) => q.type === 'tink'));
+});
+test('여우불은 예고한 뒤 돌진하고 벽에 박으면 어지럽다', () => {
+  const g = gameFrom(LANE); g.godMode = true; g.goal.done = false; g.goal.type = 'boss'; g.enemies = []; const e = put(g, 'fox', 7, 1, { t: 9 }); const ev = run(g, 2.4).map((q) => q.type); assert.ok(ev.indexOf('tell') >= 0 && ev.indexOf('dash') > ev.indexOf('tell') && ev.indexOf('bonk') > ev.indexOf('dash'), ev.join()); assert.ok(e.alive);
+});
+test('두더지는 흙으로 알리고 솟는다', () => {
+  const g = gameFrom(ROOM); g.godMode = true; const e = put(g, 'mole', 7, 5, { t: 9 }); run(g, 0.4); assert.ok(e.under > 0); const m = g.marks.find((q) => q.kind === 'dirt'); assert.ok(m); run(g, 1.7); assert.ok(e.under <= 0 && Math.abs(e.x - m.x) + Math.abs(e.y - m.y) < 1.5);
+});
+test('대장 다섯은 큰 공격 전에 예고하고, 공격 뒤에 빈틈이 있다', () => {
+  for (const [type, sign, more] of [['bossPine', 'tell', { t: 9 }], ['bossToad', 'jump', { t: 9 }], ['bossBat', 'cry', { t: 9, n: 1 }], ['bossBear', 'cry', { t: 9 }], ['bossDragon', 'cry', { t: 9 }]]) {
+    const g = gameFrom(ROOM); g.godMode = true; const e = put(g, type, 5, 1, more), ev = []; let stun = false, warned = 9; for (let i = 0; i < 300; i++) { ev.push(...run(g, 1 / 60).map((q) => q.type)); if (g.marks.length) warned = Math.min(warned, Math.max(...g.marks.map((m) => m.dur))); stun ||= e.stun > 0; } assert.ok(ev.includes(sign), `${type} ${[...new Set(ev)]}`); assert.ok(stun, `${type} 빈틈`); assert.ok(warned >= 0.55 && warned < 9, `${type} 예고 ${warned}`);
   }
-  assert.ok(inside <= 6, `20번 중 ${inside}번 불꽃 줄에 있음`);
 });
-
-test('잠든 적은 움직이지 않고, 거북은 두 번 맞아야 쓰러진다', () => {
-  const g = gridFrom(['#####', '#...#', '#####']);
-  const e = makeEnemy('turtle', 1, 1, makeRng(1));
-  e.wake = 1;
-  run(e, ctxOf(g), 0.9);
-  assert.equal(e.x, 1);
-  assert.equal(hurtEnemy(e), false);
-  assert.equal(hurtEnemy(e), false, '맞은 직후엔 무적');
-  e.inv = 0;
-  assert.equal(hurtEnemy(e), true);
-  assert.equal(e.alive, false);
-});
-
-test('보스: 늪두꺼비는 뛰어 다른 칸에 내려앉고 공중에선 안 맞는다', () => {
-  const g = gridFrom(['#########', '#.......#', '#.......#', '#########']);
-  const e = makeEnemy('bossToad', 1, 1, makeRng(1));
-  const ctx = ctxOf(g);
-  ctx.freeCell = () => ({ x: 7, y: 2 });
-  e.t = 4.5;
-  updateEnemy(e, 1 / 60, ctx);
-  assert.ok(e.air > 0);
-  assert.equal(hurtEnemy(e), false);
-  run(e, ctx, 1.2);
-  assert.equal(e.air <= 0, true);
-  assert.equal(Math.round(e.x) === 7 || Math.round(e.y) === 2, true);
-});
-
-test('보스: 잿불 용은 불씨 폭탄을 낳고, 솔방울 대왕은 졸개를 부른다', () => {
-  const g = gridFrom(['#######', '#.....#', '#######']);
-  const laid = [], spawned = [];
-  const ctx = ctxOf(g);
-  ctx.layBomb = (x, y) => { laid.push([x, y]); return true; };
-  ctx.spawnEnemy = (t) => spawned.push(t);
-  const d = makeEnemy('bossDragon', 1, 1, makeRng(1)); d.t = 0;
-  const k = makeEnemy('bossPine', 5, 1, makeRng(1)); k.t = 0;
-  run(d, ctx, 8); run(k, ctx, 13);
-  assert.ok(laid.length >= 2);
-  assert.ok(spawned.length >= 2 && spawned.every((t) => t === 'pine'));
-});
-
-test('가는 중에 앞 칸이 막히면 돌아선다', () => {
-  const g = gridFrom(['#####', '#...#', '#####']);
-  const e = makeEnemy('frog', 1, 1, makeRng(1));
-  const bombs = [];
-  const ctx = ctxOf(g, { bombs });
-  walk(e, 0.3, ctx);
-  assert.equal(e.tx, 2);
-  bombs.push({ x: 2, y: 1 });
-  walk(e, 0.1, ctx);
-  assert.equal(e.tx, 1);
-  assert.ok(e.x < 1.3);
+test('용이 놓은 불씨는 차면 내 것이 되어 용을 다치게 한다', () => {
+  const g = gameFrom(LANE); g.goal.done = false; const e = put(g, 'bossDragon', 8, 1, { wake: 99 }); g.bombs.push({ ...bomb(3, 1, 2, 1.4), owner: e.id, kind: 'ember' }); g.players[0].x = 1; const hp = e.hp; run(g, 0.9, { dx: 1, dy: 0 }); assert.equal(g.bombs[0]?.owner, 'p0'); g.players[0].x = 1; run(g, 1); assert.equal(e.hp, hp - 1);
 });

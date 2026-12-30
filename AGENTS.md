@@ -72,3 +72,12 @@ npm run autoplay  # node scripts/autoplay.mjs
 - 실제 키보드·터치·게임패드로 플레이 확인
 - 캐릭터 그림과 효과음 제작
 <!-- local-model:end -->
+
+## 규칙과 그림의 자리
+
+- 규칙은 `web/js/{grid,blast,items,enemies,levels,game,endless}.js`에만 둔다. 화면과 소리는 `game.events`를 받아 `main.js`가 옮긴다. 봇과 시험이 같은 코드를 돌리기 때문이다.
+- 새 땅이나 물건은 `levels.js`의 `lay`에 더한다. 길을 끊으면 놓지 않는다. `tests/levels.test.mjs`가 35판을 봇으로 끝까지 깨 본다.
+- 적·판·아이템의 값을 바꾸면 `node scripts/sim.mjs levels 100`과 `endless 100`으로 다시 재고 `docs/ARCHITECTURE.md`의 균형 표를 고친다.
+- `web/art/acorn.webp`와 `web/js/art-map.js`는 `python3 -I artwork-source/build.py`(Pillow·numpy)가 만든다. 원본은 `artwork-source/ninja-adventure/`이고, 새로 넣은 그림의 출처를 `web/art/LICENSE.txt`에 적는다.
+- 네 방향 그림은 아래·위·왼쪽·오른쪽 순서다. 그림이 없을 때의 색(`render.js`의 `FALL`)도 함께 고친다.
+- 새 창과 글자는 `web/js/ui.js`가 만든다. `web/index.html`은 허브가 배포할 때 뒤에 코드를 덧붙이므로 적게 고친다.

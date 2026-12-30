@@ -10,7 +10,7 @@ function sane(g) {
   for (const p of g.players) if (p.alive) assert.ok(getCell(g.grid, Math.round(p.x), Math.round(p.y)) !== HARD, '사람이 바위 속');
   for (const e of g.enemies) {
     const c = getCell(g.grid, Math.round(e.x), Math.round(e.y));
-    assert.ok(c !== HARD || e.air > 0, '적이 바위 속');
+    assert.ok(c !== HARD || e.air > 0 || e.fly, '적이 바위 속');
     assert.ok(Number.isFinite(e.x) && Number.isFinite(e.y));
   }
   for (const b of g.bombs) assert.ok(b.fuse > -0.1);
@@ -24,14 +24,14 @@ test('모험: 판마다 컴퓨터가 무적 없이 60초씩 플레이해도 오�
     let t = 0, inp = { dx: 0, dy: 0, bomb: false };
     for (let i = 0; i < 60 * 60 && g.status === 'play'; i++) {
       t -= 1 / 60;
-      if (t <= 0) { inp = botThink(g, p); t = 0.05; } else inp = { ...inp, bomb: false };
+      if (t <= 0) { inp = botThink(g, p); t = 0.12; } else inp = { ...inp, bomb: false };
       stepGame(g, 1 / 60, [inp]);
       for (const e of g.events) { if (e.type === 'boom') { booms++; if (e.chain > 1) chains++; } if (e.type === 'kill' || e.type === 'bossDown') kills++; if (e.type === 'item') items++; }
       if (i % 30 === 0) sane(g);
     }
   }
   assert.ok(booms > 300, `폭발 ${booms}`);
-  assert.ok(kills > 20, `쓰러뜨린 적 ${kills}`);
+  assert.ok(kills > 60, `쓰러뜨린 적 ${kills}`);
   assert.ok(items > 10, `먹은 아이템 ${items}`);
   assert.ok(chains >= 1, `연쇄 ${chains}`);
 });

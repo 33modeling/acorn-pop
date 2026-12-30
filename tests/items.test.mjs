@@ -30,7 +30,7 @@ test('모래시계는 시간 +30초', () => {
 
 test('덤불이 부서지면 숨은 아이템이 나오고, 밟으면 먹는다', () => {
   const game = createGame({ mode: 'campaign', level: LEVELS[0] });
-  game.enemies = [];
+  game.enemies = []; game.goal = { type: 'seeds', n: 0, need: 9, done: false };
   const p = game.players[0];
   // 출발점 오른쪽 둘째 칸에 덤불+불씨를 숨긴다
   setCell(game.grid, 3, 1, SOFT);
@@ -51,7 +51,7 @@ test('덤불이 부서지면 숨은 아이템이 나오고, 밟으면 먹는다'
 
 test('바닥에 나온 아이템은 다음 불꽃에 탄다', () => {
   const game = createGame({ mode: 'campaign', level: LEVELS[0] });
-  game.enemies = [];
+  game.enemies = []; game.goal = { type: 'seeds', n: 0, need: 9, done: false };
   const p = game.players[0];
   game.items.set(key(3, 1), 'bomb');
   p.x = 1; p.y = 1; p.stats.power = 3;

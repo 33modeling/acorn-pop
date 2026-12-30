@@ -1,54 +1,45 @@
 # acorn-pop 소프트웨어 설계
 
-도토리 펑 — 다람쥐 도담의 칸 단위 폭탄 미로 웹 게임(35판·대장 5·같은 화면 대전)
+도토리 펑의 규칙과 화면이 나뉜 방식, 저장, 균형을 적는다. 브라우저 진입 파일은 `web/index.html`, 시작 모듈은 `web/js/main.js`다.
 
-브라우저 진입 파일은 `web/index.html`입니다.
-HTML에 선언된 로컬 스크립트 순서는 `web/js/main.js`입니다.
+## 모듈
 
-### 실행과 구성
-
-`web/index.html`, `scripts/server.mjs`, `web/js/main.js`, `package.json`, `scripts/build.mjs`, `scripts/autoplay.mjs`, `scripts/serve.mjs`, `web/js/audio.js`
-
-### 모듈 연결
-
-| 호출 또는 재노출 모듈 | 참조하는 로컬 모듈 |
+| 모듈 | 하는 일 |
 |---|---|
-| `web/js/main.js` | `web/js/levels.js`, `web/js/game.js`, `web/js/bot.js`, `web/js/render.js`, `web/js/enemies.js`, `web/js/items.js`, `web/js/save.js`, `web/js/input.js`, `web/js/audio.js` |
-| `scripts/autoplay.mjs` | `web/js/levels.js`, `web/js/game.js`, `web/js/bot.js` |
-| `scripts/serve.mjs` | `scripts/server.mjs` |
-| `web/js/blast.js` | `web/js/grid.js` |
+| `grid.js` | 칸 종류(바위·덤불·물·수정·버섯·등돌·우리)와 바닥(진흙·얼음·불구멍), 길 찾기 |
+| `blast.js` | 불꽃이 뻗는 칸, 연쇄, 칸마다 몇 초 뒤에 타는지(`dangerMap`) |
+| `levels.js` | 판 35개, 끝없는 숲의 물결(`waveDef`), 대전 판. 씨앗으로 늘 똑같이 만든다 |
+| `enemies.js` | 적 9종·대장 5종의 움직임, 예고, 빈틈 |
+| `items.js` | 아이템 9종과 능력 상한 |
+| `game.js` | 한 장면(1/60초) 갱신. 사람·차기·재주·불꽃·할 일·끝 |
+| `endless.js` | 끝없는 숲과 오늘의 숲의 힘 고르기 |
+| `bot.js` | 대전의 컴퓨터 상대이자 균형을 재는 봇 |
+| `input.js` · `audio.js` · `render.js` · `ui.js` | 입력, 소리, 놀이판 그리기, 글과 창 |
+| `save.js` | 저장과 옛 기록 잇기 |
+| `main.js` | 화면 전환, 판 시작과 끝, 고리 |
 
-### 코드에서 찾을 수 있는 동작
+`game.js` 아래는 화면을 부르지 않는다. 일어난 일은 `game.events`에 쌓고 `main.js`가 소리와 효과로 옮긴다. 시험과 봇이 같은 코드를 돌린다.
 
-| 구현 위치 | 함수 또는 타입 |
-|---|---|
-| `scripts/server.mjs` | `startServer` |
-| `web/js/main.js` | `show`, `refreshTitle`, `drawLogo`, `buildMap`, `mini` |
-| `scripts/autoplay.mjs` | `autoplay` |
-| `web/js/audio.js` | `setSound`, `unlockAudio`, `tone`, `noise`, `playEvents` |
-| `web/js/blast.js` | `blastCells`, `resolveChain`, `dangerMap` |
+## 화면
 
-### 변경 검증
+놀이판은 240×208점이다. 정수 배로 또렷하게 그린 뒤 창에 맞춰 줄인다. 판 바깥은 그 고장의 나무로 채워 한 번만 그려 둔다. 휴대폰 세로는 판 아래, 가로는 판 양옆이 조작 자리다. 곧 탈 칸은 0.85초 전부터 붉게 비친다. 그림을 못 읽으면 같은 자리에 색 도형을 그린다.
 
-프로젝트가 제공하는 명령은 `npm run build`, `npm test`, `npm run test:e2e`입니다.
-관련 검사는 `tests/blast.test.mjs`, `tests/bot.test.mjs`, `tests/enemies.test.mjs`, `tests/game.test.mjs`, `tests/items.test.mjs`, `tests/levels.test.mjs`, `tests/save.test.mjs`에서 확인할 수 있습니다.
+## 저장
 
-### 요청과 상태 변경
+localStorage의 `acorn-pop-save-v1` 한 칸이다. 2026-10 첫 판의 `unlocked cleared best carry sound touch vs vsWins`를 그대로 쓰고 `stars lost char met taught music shake endless daily`를 더했다. 예전에 깬 판은 별 하나로 옮긴다. 끝없는 숲은 물결을 시작할 때의 상태(`endless.run`)를 남겨 이어 한다.
 
-- `web/js/main.js` — 처리하는 이벤트는 `click`, `touchstart`입니다.
+## 균형
 
-### 구성요소 간 처리 흐름
+`node scripts/sim.mjs levels 100`으로 도담이 판마다 100번씩 놀아 이긴 수다(첫 능력만 있고 앞 판에서 모은 힘은 없음). 가만히와 아무거나는 35판 모두 0이고, 첫 판에서 평균 31초와 20초를 버틴다.
 
-- `web/js/main.js:94` · `buildHelp` → {`$`, `sec`, `mini`, `drawItemIcon`}
-- `web/js/main.js:187` · `pauseMenu` → {`overlay`, `hideOverlay`, `startStage`, `startVersus`}
-- `web/js/levels.js:86` · `buildLevel` → {`patternCells`, `connectedNonHard`, `softs`, `far`}
-- `web/js/levels.js:47` · `patternCells` → {`add`}
+| 고장 | 1 | 2 | 3 | 4 | 5 | 6 | 대장 |
+|---|---|---|---|---|---|---|---|
+| 도토리 숲 | 98 | 100 | 99 | 99 | 100 | 99 | 88 |
+| 안개 늪 | 100 | 100 | 100 | 93 | 95 | 84 | 96 |
+| 수정 동굴 | 100 | 100 | 97 | 100 | 100 | 100 | 78 |
+| 눈꽃 고개 | 100 | 100 | 100 | 90 | 96 | 91 | 63 |
+| 잿빛 화산 | 97 | 100 | 89 | 100 | 92 | 100 | 65 |
 
-### 테스트로 고정한 동작
+끝없는 숲은 평균 가만히 1.0물결, 아무거나 1.0물결, 잘하는 봇 20.3물결(최고 60)이다.
 
-- 불꽃은 십자로 power 칸까지 뻗는다 (`tests/blast.test.mjs`)
-- 바위 앞에서 멈추고 바위 칸은 타지 않는다 (`tests/blast.test.mjs`)
-- 컴퓨터는 자기가 놓은 도토리에서 피한다(판 20개 × 30초) (`tests/bot.test.mjs`)
-- 위험한 칸에 있으면 안전한 칸으로 걷는다 (`tests/bot.test.mjs`)
-
-검토 기준 커밋은 `c22c788b04accfc24dbd0cb0adfc96d8f73aabef`입니다.
+거듭 지면 두 번째 패배부터 하트가 하나씩(셋까지) 늘고 적이 8%씩 느려진다.
