@@ -2,7 +2,7 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #22391c; color: var(--ink); font: 16px/1.45 "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif; overscroll-behavior: none; word-break: keep-all; }
 body { -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-#cv { position: fixed; inset: 0; display: block; }
+#cv, .cvbg { position: fixed; left: 0; top: 0; display: block; }
 [hidden] { display: none !important; }
 button, select { font: inherit; font-weight: 700; color: var(--ink); min-height: 48px; min-width: 48px; border-radius: 12px; border: 2px solid var(--line); background: var(--btn); padding: 8px 14px; cursor: pointer; box-shadow: 0 3px 0 rgba(0, 0, 0, .4); touch-action: manipulation; }
 button:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0, 0, 0, .4); }
@@ -50,5 +50,6 @@ h2, h3, p { margin: 0; } h2 { font-size: 23px; } h3 { font-size: 18px; color: va
 @keyframes banner { 0% { opacity: 0; scale: .6; } 14% { opacity: 1; scale: 1.06; } 22%, 72% { opacity: 1; scale: 1; } 100% { opacity: 0; scale: 1; } }
 @keyframes fade { from { opacity: 0; } } @keyframes pop { from { scale: .85; opacity: 0; } } @keyframes star { from { scale: 0; } 70% { scale: 1.3; } }
 @media (max-width: 720px) and (orientation: portrait) { #hud { grid-template-columns: 1fr auto auto; padding: 8px 12px; } #hud #hearts { order: 1; } #hud #clock { order: 2; } #hud #btn-pause { order: 3; justify-self: end; } #hud #goal { order: 4; } #hud #stats { order: 6; gap: 8px; justify-self: end; } #hud #score { order: 5; } .screen { padding: 14px; } }
-@media (max-height: 500px) { .bossbar { left: 12px; transform: none; width: 160px; } #hud { padding: 0 12px; } #hud #btn-pause { min-height: 44px; } .bomb { width: 88px; height: 88px; } h1 { font-size: 34px; } .screen { width: min(720px, 100%); gap: 8px; } }
+@media (max-height: 500px) { .bossbar { left: 12px; transform: none; width: min(160px, 50vw - 57.7vh + 5px); } #hud { padding: 0 12px; } #hud #btn-pause { min-height: 44px; } .bomb { width: 88px; height: 88px; } h1 { font-size: 34px; } .screen { width: min(720px, 100%); gap: 8px; } }
+@media (max-height: 500px) and (orientation: landscape) { .stick { top: 74%; } .tip { left: 12px; top: 88px !important; bottom: auto !important; transform: none; width: calc(50vw - 57.7vh + 5px); max-width: 230px; padding: 5px 8px; font-size: 16px; line-height: 1.3; flex-wrap: wrap; } .tip img, .tip .ic { display: none; } }
 @media (prefers-reduced-motion: reduce) { *, *::before { animation-duration: .01s !important; transition: none !important; } .banner.show { animation: none; opacity: 1; } }

@@ -5,9 +5,9 @@ import { HARD, SOFT, WATER, CRYSTAL, SHROOM, BELL, CAGE, MUD, ICE, VENT, unkey }
 import { dangerOf } from './game.js';
 import { angry } from './enemies.js';
 
-export const TS = 16, TOP = 12;
+export const TS = 16;
 export const art = { img: null, ready: false };
-export function loadArt(url = 'art/acorn.webp') { const i = new Image(); i.onload = () => { art.img = i; art.ready = true; }; i.onerror = () => {}; i.src = url; }
+export function loadArt(url = 'art/acorn.webp') { const i = new Image(); i.onload = () => { const k = document.createElement('canvas'); k.width = i.width; k.height = i.height; k.getContext('2d').drawImage(i, 0, 0); art.img = k; art.ready = true; }; i.onerror = () => {}; i.src = url; }
 export const PLAYER_COLORS = [{ name: '도담', scarf: '#4b9bff' }, { name: '보리', scarf: '#ff5b7d' }, { name: '달래', scarf: '#35b36a' }, { name: '먹쇠', scarf: '#ffb52e' }];
 export const calm = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const THEMES = {
@@ -36,28 +36,32 @@ const shadow = (x, y, r = 5, a = 0.28) => { c.fillStyle = `rgba(0,0,0,${a})`; c.
 export const drawSprite = (ctx, name, col, row, x, y, k = 1) => { const pc = c, pk = K; c = ctx; K = k; ctx.imageSmoothingEnabled = false; spr(name, col, row, x, y); c = pc; K = pk; };
 
 export function createView(canvas) {
-  const main = canvas.getContext('2d'), board = document.createElement('canvas'), bg = document.createElement('canvas'), ground = document.createElement('canvas');
+  const main = canvas.getContext('2d'), bg = document.createElement('canvas'), ground = document.createElement('canvas'); bg.className = 'cvbg'; canvas.before?.(bg); // 바깥 숲은 뒤에 깔아 두고 다시 그리지 않는다
   const V = { x: 0, y: 0, s: 2, w: 0, h: 0, dpr: 1, fx: [], bits: [], texts: [], shake: 0, flash: 0, key: '', groundKey: '', shakeOn: true };
   // 놀이판 자리. insets: 위 막대와 아래 조작 자리
   V.resize = (insets) => {
-    V.dpr = Math.min(2, window.devicePixelRatio || 1); V.w = window.innerWidth; V.h = window.innerHeight; canvas.width = Math.round(V.w * V.dpr); canvas.height = Math.round(V.h * V.dpr); canvas.style.width = V.w + 'px'; canvas.style.height = V.h + 'px';
-    const aw = V.w - insets.left - insets.right, ah = V.h - insets.top - insets.bottom; V.s = Math.max(0.8, Math.min((aw + 10) / 240, ah / 208)); V.x = insets.left + (aw - 240 * V.s) / 2; V.y = insets.top + Math.max(0, Math.min((ah - 208 * V.s) / 2, insets.bottom ? 24 : 999)); K = Math.max(1, Math.min(6, Math.ceil(V.s * V.dpr - 0.05))); V.k = K;
-    board.width = 240 * K; board.height = (208 + TOP) * K; ground.width = 240 * K; ground.height = 208 * K; V.key = V.groundKey = '';
+    V.dpr = Math.min(2, window.devicePixelRatio || 1); V.w = window.innerWidth; V.h = window.innerHeight; 
+    const aw = V.w - insets.left - insets.right, ah = V.h - insets.top - insets.bottom; V.s = Math.max(0.8, Math.min((aw + 10) / 240, ah / 208)); V.x = insets.left + (aw - 240 * V.s) / 2; V.y = insets.top + Math.max(0, Math.min((ah - 208 * V.s) / 2, insets.bottom ? 24 : 999)); K = Math.max(1, Math.min(6, Math.round(V.s * V.dpr))); V.k = K;
+    // 매 장면 다시 그리는 곳은 놀이판 둘레까지만. 정수 배로 그리고 창에 맞추는 일은 CSS 크기에 맡긴다
+    V.mx = Math.max(0, Math.floor(Math.min(14, V.x / V.s))); V.my = Math.max(0, Math.floor(Math.min(26, V.y / V.s))); const uw = 240 + V.mx * 2, uh = 208 + V.my + 3; canvas.width = uw * K; canvas.height = uh * K; canvas.style.left = V.x - V.mx * V.s + 'px'; canvas.style.top = V.y - V.my * V.s + 'px'; canvas.style.width = uw * V.s + 'px'; canvas.style.height = uh * V.s + 'px';
+    ground.width = 240 * K; ground.height = 208 * K; V.key = V.groundKey = '';
   };
   // 판 바깥 숲
   function backdrop(theme) {
-    const key = theme + art.ready + V.w + V.h + V.s; if (V.key === key) return; V.key = key; const T = THEMES[theme], z = V.s * V.dpr; bg.width = canvas.width; bg.height = canvas.height; const g = bg.getContext('2d'); g.fillStyle = T.edge; g.fillRect(0, 0, bg.width, bg.height); g.imageSmoothingEnabled = false;
+    const key = theme + art.ready + V.w + V.h + V.s; if (V.key === key) return; V.key = key; const T = THEMES[theme], z = V.s * V.dpr; bg.width = Math.round(V.w * V.dpr); bg.height = Math.round(V.h * V.dpr); bg.style.width = V.w + 'px'; bg.style.height = V.h + 'px'; const g = bg.getContext('2d'); g.fillStyle = T.edge; g.fillRect(0, 0, bg.width, bg.height); g.imageSmoothingEnabled = false;
     const pc = c, pk = K; c = g; K = z; const ox = V.x * V.dpr, oy = V.y * V.dpr, x0 = -Math.ceil(ox / z / 16) - 1, y0 = -Math.ceil(oy / z / 16) - 1, x1 = Math.ceil((bg.width - ox) / z / 16) + 1, y1 = Math.ceil((bg.height - oy) / z / 16) + 2; g.setTransform(z, 0, 0, z, ox, oy);
     const n = (x, y) => { const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5; return v - Math.floor(v); }; for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) spr('g_' + theme, Math.floor(n(x, y) * 4), 0, x * 16, y * 16, { sx: 1.05, sy: 1.05 });
     for (let y = y0; y < y1 + 1; y++) for (let x = x0; x < x1; x += 2) { const X = x * 16 + (y & 1 ? 16 : 0) + n(x, y) * 5, Y = y * 16 + n(y, x) * 4; if (X > -14 && X < 254 && Y > 2 && Y < 236) continue; shadow(X, Y - 1, 13, 0.3); spr('t_' + theme, 0, 0, X, Y, n(x + 3, y) < 0.5 ? { sx: -1 } : null); }
-    g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'multiply'; g.fillStyle = { forest: '#6f8a78', marsh: '#6f8c92', cave: '#7a78a4', snow: '#8fa3c4', volcano: '#8a7078' }[theme]; g.fillRect(0, 0, bg.width, bg.height); g.globalCompositeOperation = 'source-over'; const v = g.createLinearGradient(0, 0, 0, bg.height); v.addColorStop(0, 'rgba(10,8,20,.42)'); v.addColorStop(0.25, 'rgba(10,8,20,.12)'); v.addColorStop(0.75, 'rgba(10,8,20,.12)'); v.addColorStop(1, 'rgba(10,8,20,.4)'); g.fillStyle = v; g.fillRect(0, 0, bg.width, bg.height); c = pc; K = pk;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'multiply'; g.fillStyle = { forest: '#6f8a78', marsh: '#6f8c92', cave: '#7a78a4', snow: '#8fa3c4', volcano: '#8a7078' }[theme]; g.fillRect(0, 0, bg.width, bg.height); g.globalCompositeOperation = 'source-over'; const v = g.createLinearGradient(0, 0, 0, bg.height); v.addColorStop(0, 'rgba(10,8,20,.42)'); v.addColorStop(0.25, 'rgba(10,8,20,.12)'); v.addColorStop(0.75, 'rgba(10,8,20,.12)'); v.addColorStop(1, 'rgba(10,8,20,.4)'); g.fillStyle = v; g.fillRect(0, 0, bg.width, bg.height); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(ox - 3 * V.dpr, oy - 2 * V.dpr, 240 * z + 6 * V.dpr, 208 * z + 6 * V.dpr); c = pc; K = pk;
   }
   function floor(game, theme) {
     const G = game.grid; let h = theme + art.ready; for (let i = 0; i < G.cells.length; i++) h += G.cells[i] + (G.ground[i] << 3); if (V.groundKey === h) return; V.groundKey = h; const g = ground.getContext('2d'), pc = c; c = g; g.setTransform(K, 0, 0, K, 0, 0); g.imageSmoothingEnabled = false; const T = THEMES[theme];
     for (let y = 0; y < G.h; y++) for (let x = 0; x < G.w; x++) { spr('g_' + theme, (x * 7 + y * 5 + ((x * y) % 3)) % 4, 0, x * 16, y * 16); if ((x + y) & 1) { g.fillStyle = 'rgba(0,0,0,.05)'; g.fillRect(x * 16, y * 16, 16, 16); } const d = G.ground[y * G.w + x]; if (d === ICE) spr('ice', 0, 0, x * 16, y * 16, { a: 0.85 }); }
     for (let y = 0; y < G.h; y++) for (let x = 0; x < G.w; x++) if (G.ground[y * G.w + x] === MUD) { g.fillStyle = '#5d4630'; g.beginPath(); g.ellipse(x * 16 + 8, y * 16 + 8, 8.2, 7.4, 0, 0, 7); g.fill(); g.fillStyle = '#765b3f'; g.beginPath(); g.ellipse(x * 16 + 8, y * 16 + 7, 6, 5, 0, 0, 7); g.fill(); }
     // 막힌 칸이 드리우는 그늘
-    g.fillStyle = T.shade; for (let y = 0; y < G.h - 1; y++) for (let x = 0; x < G.w; x++) { const v = G.cells[y * G.w + x], u = G.cells[(y + 1) * G.w + x]; if (v && v !== WATER && !u) g.fillRect(x * 16, y * 16 + 16, 16, 3); } c = pc;
+    g.fillStyle = T.shade; for (let y = 0; y < G.h - 1; y++) for (let x = 0; x < G.w; x++) { const v = G.cells[y * G.w + x], u = G.cells[(y + 1) * G.w + x]; if (v && v !== WATER && !u) g.fillRect(x * 16, y * 16 + 16, 16, 3); }
+    // 움직이지 않는 바위는 땅과 함께 한 장으로 묶어 둔다
+    for (let y = 0; y < G.h; y++) for (let x = 0; x < G.w; x++) if (G.cells[y * G.w + x] === HARD) spr('h_' + theme, 0, 0, x * 16 + 8, y * 16 + 15); c = pc;
   }
   V.event = (e, game, theme) => {
     const X = (e.x + 0.5) * TS, Y = (e.y + 0.5) * TS, T = THEMES[theme], still = calm(), fx = (name, dur, more) => V.fx.push({ name, x: X, y: Y, t: 0, dur, ...more }), bits = (n, colors, v = 46, g = 90) => { for (let i = 0; i < (still ? Math.ceil(n / 3) : n); i++) { const a = Math.random() * 7, s = v * (0.4 + Math.random() * 0.8); V.bits.push({ x: X, y: Y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - v * 0.5, g, t: 0, dur: 0.35 + Math.random() * 0.35, r: 1 + Math.random() * 1.6, c: colors[i % colors.length] }); } }, text = (s, col = '#fff') => { V.texts.push({ s, x: X, y: Y - 8, t: 0, c: col }); if (V.texts.length > 8) V.texts.shift(); }, jolt = (n) => { if (V.shakeOn && !still) V.shake = Math.min(5, Math.max(V.shake, n)); };
@@ -104,7 +108,8 @@ export function createView(canvas) {
   }
 
   V.draw = (game, theme, t, dt) => {
-    backdrop(theme); K = V.k; c = board.getContext('2d'); floor(game, theme); const G = game.grid; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, board.width, board.height); c.drawImage(ground, 0, TOP * K); c.setTransform(K, 0, 0, K, 0, TOP * K); c.imageSmoothingEnabled = false;
+    backdrop(theme); K = V.k; c = main; floor(game, theme); const G = game.grid; let ox = V.mx * K, oy = V.my * K; if (V.shake > 0) { ox += Math.round((Math.random() - 0.5) * V.shake * K * 0.7); oy += Math.round((Math.random() - 0.5) * V.shake * K * 0.7); V.shake = Math.max(0, V.shake - dt * 12); }
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, canvas.width, canvas.height); c.drawImage(ground, ox, oy); c.setTransform(K, 0, 0, K, ox, oy); c.imageSmoothingEnabled = false;
     // 바닥에 놓인 것
     for (const v of game.vents) { spr('vent', v.state, 0, v.x * 16, v.y * 16); if (v.state === 1) { c.fillStyle = `rgba(255,120,40,${0.18 + 0.14 * Math.sin(t * 18)})`; c.fillRect(v.x * 16, v.y * 16, 16, 16); } }
     for (const [k, left] of game.syrup) { const q = unkey(k); spr('syrup', 0, 0, q.x * 16, q.y * 16, { a: Math.min(1, left) * 0.9 }); }
@@ -125,7 +130,7 @@ export function createView(canvas) {
     for (let y = 0; y < G.h; y++) {
       for (let x = 0; x < G.w; x++) {
         const v = G.cells[y * G.w + x], X = x * 16 + 8, Y = y * 16 + 15; if (game.exit?.revealed && game.exit.x === x && game.exit.y === y && !v) { spr(game.exit.open ? 'exit1' : 'exit0', 0, 0, X, Y); if (game.exit.open) { c.strokeStyle = `rgba(255,230,120,${0.55 + 0.4 * Math.sin(t * 5)})`; c.lineWidth = 1.5; c.strokeRect(x * 16 + 0.7, y * 16 + 0.7, 14.6, 14.6); } } if (!v) continue;
-        if (v === HARD) spr('h_' + theme, 0, 0, X, Y, null); else if (v === SOFT) { const sway = theme === 'cave' || theme === 'snow' ? 0 : Math.sin(t * 1.6 + x * 1.3 + y) * 0.03; spr('s_' + theme, 0, 0, X, Y, { sx: 1 + sway }); }
+        if (v === HARD) continue; if (v === SOFT) { const sway = theme === 'cave' || theme === 'snow' ? 0 : Math.sin(t * 1.6 + x * 1.3 + y) * 0.03; spr('s_' + theme, 0, 0, X, Y, { sx: 1 + sway }); }
         else if (v === WATER) { spr('water', Math.floor(t * 3 + x + y) % 4, 0, x * 16, y * 16); c.fillStyle = 'rgba(12,62,92,.45)'; c.fillRect(x * 16, y * 16, 16, 16); if (G.cells[(y - 1) * G.w + x] !== WATER) { c.fillStyle = 'rgba(6,30,44,.6)'; c.fillRect(x * 16, y * 16, 16, 2.5); } if ((x * 3 + y) % 4 === 0) spr('lotus', 0, 0, X, y * 16 + 8 + Math.sin(t * 2 + x) * 0.6); } else if (v === CRYSTAL) { spr('crystal', 0, 0, X, Y); const k = (t * 0.6 + x * 0.37 + y * 0.21) % 1; if (k < 0.15) { c.fillStyle = '#fff'; c.fillRect(X - 5 + k * 40, Y - 12, 2, 2); } }
         else if (v === SHROOM) spr('shroom', 0, 0, X, Y + 1, { sy: 1 + Math.sin(t * 2 + x) * 0.04 }); else if (v === BELL) { const b = game.bells.find((q) => q.x === x && q.y === y), on = b && (b.t > 0 || game.goal.done); if (on) { c.fillStyle = `rgba(255,205,90,${0.25 + 0.1 * Math.sin(t * 7)})`; c.beginPath(); c.arc(X, Y - 8, 13, 0, 7); c.fill(); } spr(on && !(b.t < 3 && !game.goal.done && Math.floor(t * 8) % 2) ? 'bell1' : 'bell0', 0, 0, X, Y); if (on && !game.goal.done) { c.strokeStyle = '#ffe17a'; c.lineWidth = 1.6; c.beginPath(); c.arc(X, Y - 8, 9, -1.57, -1.57 + 6.28 * Math.min(1, b.t / (game.bells.length > 3 ? 19 : 12))); c.stroke(); } }
         else if (v === CAGE) { spr('baby', 0, Math.floor(t * 4) % 4, X, Y - 2); spr('cage', game.cages.get(y * 64 + x) > 1 ? 0 : 1, 0, X + (Math.floor(t * 0.7 + x) % 3 === 0 ? Math.sin(t * 30) * 0.5 : 0), Y); }
@@ -137,11 +142,9 @@ export function createView(canvas) {
     // 효과
     for (const f of V.fx) { f.t += dt; if (f.t < 0) continue; const k = f.t / f.dur; if (k >= 1) continue; if (f.gone) spr(f.gone, f.gone === 'bossBat' ? 0 : 0, 0, f.x, f.y + 7 - k * 10, { a: 1 - k, sx: 1 - k * 0.5, sy: 1 + k * 0.4, rot: k * 0.7 }); else spr(f.name, Math.floor(k * ART[f.name][4]), 0, f.x, f.y, { sx: f.k || 1, sy: f.k || 1 }); } V.fx = V.fx.filter((f) => f.t < f.dur);
     for (const b of V.bits) { b.t += dt; b.vy += b.g * dt; b.x += b.vx * dt; b.y += b.vy * dt; c.globalAlpha = Math.max(0, 1 - b.t / b.dur); c.fillStyle = b.c; c.fillRect(b.x - b.r / 2, b.y - b.r / 2, b.r, b.r); } c.globalAlpha = 1; V.bits = V.bits.filter((b) => b.t < b.dur);
-    // 창으로 옮기기
-    const z = V.s * V.dpr; let ox = V.x * V.dpr, oy = V.y * V.dpr; if (V.shake > 0) { ox += (Math.random() - 0.5) * V.shake * z * 0.7; oy += (Math.random() - 0.5) * V.shake * z * 0.7; V.shake = Math.max(0, V.shake - dt * 12); }
-    main.setTransform(1, 0, 0, 1, 0, 0); main.imageSmoothingEnabled = true; main.imageSmoothingQuality = 'high'; main.drawImage(bg, 0, 0); main.fillStyle = 'rgba(0,0,0,.35)'; main.fillRect(ox - 3 * V.dpr, oy - 2 * V.dpr, 240 * z + 6 * V.dpr, 208 * z + 6 * V.dpr); main.drawImage(board, ox, oy - TOP * z, 240 * z, (208 + TOP) * z);
-    main.textAlign = 'center'; main.textBaseline = 'middle'; main.lineJoin = 'round'; for (const q of V.texts) { q.t += dt; const k = q.t / 0.9; if (k >= 1) continue; const pop = k < 0.15 ? 0.7 + k * 2.6 : 1.06; main.globalAlpha = k > 0.7 ? (1 - k) / 0.3 : 1; main.font = `800 ${Math.round(Math.max(16, 8 * V.s) * V.dpr * pop)}px "Pretendard","Apple SD Gothic Neo","Noto Sans KR",sans-serif`; main.lineWidth = 4 * V.dpr; main.strokeStyle = 'rgba(30,14,8,.85)'; const X = Math.max(46 * V.dpr, Math.min(canvas.width - 46 * V.dpr, ox + q.x * z)), Y = oy + (q.y - k * 14) * z; main.strokeText(q.s, X, Y); main.fillStyle = q.c; main.fillText(q.s, X, Y); } main.globalAlpha = 1; V.texts = V.texts.filter((q) => q.t < 0.9);
-    if (V.flash > 0) { main.fillStyle = `rgba(255,${calm() ? '240,220,.12' : '236,210,' + V.flash * 1.6})`; main.fillRect(0, 0, canvas.width, canvas.height); V.flash -= dt; }
+    // 떠오르는 글자. D: 창의 1점이 여기서 몇 점인가
+    const z = K, D = K / V.s; main.setTransform(1, 0, 0, 1, 0, 0); main.textAlign = 'center'; main.textBaseline = 'middle'; main.lineJoin = 'round'; for (const q of V.texts) { q.t += dt; const k = q.t / 0.9; if (k >= 1) continue; const pop = k < 0.15 ? 0.7 + k * 2.6 : 1.06; main.globalAlpha = k > 0.7 ? (1 - k) / 0.3 : 1; main.font = `800 ${Math.round(Math.max(16, 8 * V.s) * D * pop)}px "Pretendard","Apple SD Gothic Neo","Noto Sans KR",sans-serif`; main.lineWidth = 4 * D; main.strokeStyle = 'rgba(30,14,8,.85)'; const X = Math.max(46 * D, Math.min(canvas.width - 46 * D, ox + q.x * z)), Y = oy + (q.y - k * 14) * z; main.strokeText(q.s, X, Y); main.fillStyle = q.c; main.fillText(q.s, X, Y); } main.globalAlpha = 1; V.texts = V.texts.filter((q) => q.t < 0.9);
+    if (V.flash > 0) { main.fillStyle = `rgba(255,${calm() ? '240,220,.12' : '236,210,' + V.flash * 1.6})`; main.fillRect(V.mx * K, V.my * K, 240 * K, 208 * K); V.flash -= dt; }
   };
   return V;
 }
