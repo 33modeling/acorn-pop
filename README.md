@@ -15,37 +15,37 @@
 - 진행·별·최고 점수·설정은 이 기기의 localStorage 에 저장합니다
 
 <!-- code-structure:begin -->
-## 코드 구조
+## 아키텍처
 
 [**데이터 흐름 · 변경 영향 · 테스트 · 유지보수 보기 →**](./docs/code-atlas.md)
 
-![acorn-pop · 코드 구조](./docs/code-structure.svg)
+![acorn-pop · 아키텍처](./docs/code-structure.svg)
 
-[원본 SVG](./docs/code-structure.svg) · [분석 기준 `d43fb24d7e`](https://github.com/33modeling/acorn-pop/tree/d43fb24d7e1de78cfceac92341835b7d9b1f7975)
+[원본 SVG](./docs/code-structure.svg) · [분석 기준 `1b4dd50885`](https://github.com/33modeling/acorn-pop/tree/1b4dd50885f0d0ff9e440f5f67696296adacc240)
 
 <details>
 <summary>그림에 표시한 경로와 근거</summary>
 
-- [`web/index.html`](https://github.com/33modeling/acorn-pop/blob/d43fb24d7e1de78cfceac92341835b7d9b1f7975/web/index.html)
-  - [L10](https://github.com/33modeling/acorn-pop/blob/d43fb24d7e1de78cfceac92341835b7d9b1f7975/web/index.html#L10) 스타일 적용 → [`web/css/style.css`](https://github.com/33modeling/acorn-pop/blob/d43fb24d7e1de78cfceac92341835b7d9b1f7975/web/css/style.css)
-  - [L73](https://github.com/33modeling/acorn-pop/blob/d43fb24d7e1de78cfceac92341835b7d9b1f7975/web/index.html#L73) 불러옴 → [`web/js/main.js`](https://github.com/33modeling/acorn-pop/blob/d43fb24d7e1de78cfceac92341835b7d9b1f7975/web/js/main.js)
-- [`web/js/main.js`](https://github.com/33modeling/acorn-pop/blob/d43fb24d7e1de78cfceac92341835b7d9b1f7975/web/js/main.js)
-  - [L2](https://github.com/33modeling/acorn-pop/blob/d43fb24d7e1de78cfceac92341835b7d9b1f7975/web/js/main.js#L2) 가져옴 → [`web/js/levels.js`](https://github.com/33modeling/acorn-pop/blob/d43fb24d7e1de78cfceac92341835b7d9b1f7975/web/js/levels.js)
-  - [L3](https://github.com/33modeling/acorn-pop/blob/d43fb24d7e1de78cfceac92341835b7d9b1f7975/web/js/main.js#L3) 가져옴 → [`web/js/game.js`](https://github.com/33modeling/acorn-pop/blob/d43fb24d7e1de78cfceac92341835b7d9b1f7975/web/js/game.js)
-  - [L4](https://github.com/33modeling/acorn-pop/blob/d43fb24d7e1de78cfceac92341835b7d9b1f7975/web/js/main.js#L4) 가져옴 → [`web/js/bot.js`](https://github.com/33modeling/acorn-pop/blob/d43fb24d7e1de78cfceac92341835b7d9b1f7975/web/js/bot.js)
-- [`web/js/game.js`](https://github.com/33modeling/acorn-pop/blob/d43fb24d7e1de78cfceac92341835b7d9b1f7975/web/js/game.js)
-  - [L2](https://github.com/33modeling/acorn-pop/blob/d43fb24d7e1de78cfceac92341835b7d9b1f7975/web/js/game.js#L2) 가져옴 → [`web/js/grid.js`](https://github.com/33modeling/acorn-pop/blob/d43fb24d7e1de78cfceac92341835b7d9b1f7975/web/js/grid.js)
-  - [L3](https://github.com/33modeling/acorn-pop/blob/d43fb24d7e1de78cfceac92341835b7d9b1f7975/web/js/game.js#L3) 가져옴 → [`web/js/blast.js`](https://github.com/33modeling/acorn-pop/blob/d43fb24d7e1de78cfceac92341835b7d9b1f7975/web/js/blast.js)
-  - [L5](https://github.com/33modeling/acorn-pop/blob/d43fb24d7e1de78cfceac92341835b7d9b1f7975/web/js/game.js#L5) 가져옴 → [`web/js/enemies.js`](https://github.com/33modeling/acorn-pop/blob/d43fb24d7e1de78cfceac92341835b7d9b1f7975/web/js/enemies.js)
-- [`web/js/main.js:260`](https://github.com/33modeling/acorn-pop/blob/d43fb24d7e1de78cfceac92341835b7d9b1f7975/web/js/main.js#L260) · [`tick`](https://github.com/33modeling/acorn-pop/blob/d43fb24d7e1de78cfceac92341835b7d9b1f7975/web/js/main.js#L260)
-  - [L264](https://github.com/33modeling/acorn-pop/blob/d43fb24d7e1de78cfceac92341835b7d9b1f7975/web/js/main.js#L264) 호출식 → [`hideOverlay`](https://github.com/33modeling/acorn-pop/blob/d43fb24d7e1de78cfceac92341835b7d9b1f7975/web/js/main.js#L186)
-  - [L264](https://github.com/33modeling/acorn-pop/blob/d43fb24d7e1de78cfceac92341835b7d9b1f7975/web/js/main.js#L264) 호출식 → [`pauseMenu`](https://github.com/33modeling/acorn-pop/blob/d43fb24d7e1de78cfceac92341835b7d9b1f7975/web/js/main.js#L187)
-  - [L276](https://github.com/33modeling/acorn-pop/blob/d43fb24d7e1de78cfceac92341835b7d9b1f7975/web/js/main.js#L276) 호출식 → [`onEnd`](https://github.com/33modeling/acorn-pop/blob/d43fb24d7e1de78cfceac92341835b7d9b1f7975/web/js/main.js#L198)
+- [`web/index.html`](https://github.com/33modeling/acorn-pop/blob/1b4dd50885f0d0ff9e440f5f67696296adacc240/web/index.html)
+  - [L10](https://github.com/33modeling/acorn-pop/blob/1b4dd50885f0d0ff9e440f5f67696296adacc240/web/index.html#L10) 스타일 적용 → [`web/css/style.css`](https://github.com/33modeling/acorn-pop/blob/1b4dd50885f0d0ff9e440f5f67696296adacc240/web/css/style.css)
+  - [L67](https://github.com/33modeling/acorn-pop/blob/1b4dd50885f0d0ff9e440f5f67696296adacc240/web/index.html#L67) 불러옴 → [`web/js/main.js`](https://github.com/33modeling/acorn-pop/blob/1b4dd50885f0d0ff9e440f5f67696296adacc240/web/js/main.js)
+- [`web/js/main.js`](https://github.com/33modeling/acorn-pop/blob/1b4dd50885f0d0ff9e440f5f67696296adacc240/web/js/main.js)
+  - [L2](https://github.com/33modeling/acorn-pop/blob/1b4dd50885f0d0ff9e440f5f67696296adacc240/web/js/main.js#L2) 가져옴 → [`web/js/levels.js`](https://github.com/33modeling/acorn-pop/blob/1b4dd50885f0d0ff9e440f5f67696296adacc240/web/js/levels.js)
+  - [L3](https://github.com/33modeling/acorn-pop/blob/1b4dd50885f0d0ff9e440f5f67696296adacc240/web/js/main.js#L3) 가져옴 → [`web/js/game.js`](https://github.com/33modeling/acorn-pop/blob/1b4dd50885f0d0ff9e440f5f67696296adacc240/web/js/game.js)
+  - [L4](https://github.com/33modeling/acorn-pop/blob/1b4dd50885f0d0ff9e440f5f67696296adacc240/web/js/main.js#L4) 가져옴 → [`web/js/bot.js`](https://github.com/33modeling/acorn-pop/blob/1b4dd50885f0d0ff9e440f5f67696296adacc240/web/js/bot.js)
+- [`web/js/game.js`](https://github.com/33modeling/acorn-pop/blob/1b4dd50885f0d0ff9e440f5f67696296adacc240/web/js/game.js)
+  - [L2](https://github.com/33modeling/acorn-pop/blob/1b4dd50885f0d0ff9e440f5f67696296adacc240/web/js/game.js#L2) 가져옴 → [`web/js/grid.js`](https://github.com/33modeling/acorn-pop/blob/1b4dd50885f0d0ff9e440f5f67696296adacc240/web/js/grid.js)
+  - [L3](https://github.com/33modeling/acorn-pop/blob/1b4dd50885f0d0ff9e440f5f67696296adacc240/web/js/game.js#L3) 가져옴 → [`web/js/blast.js`](https://github.com/33modeling/acorn-pop/blob/1b4dd50885f0d0ff9e440f5f67696296adacc240/web/js/blast.js)
+  - [L5](https://github.com/33modeling/acorn-pop/blob/1b4dd50885f0d0ff9e440f5f67696296adacc240/web/js/game.js#L5) 가져옴 → [`web/js/enemies.js`](https://github.com/33modeling/acorn-pop/blob/1b4dd50885f0d0ff9e440f5f67696296adacc240/web/js/enemies.js)
+- [`web/js/main.js:112`](https://github.com/33modeling/acorn-pop/blob/1b4dd50885f0d0ff9e440f5f67696296adacc240/web/js/main.js#L112) · [`frame`](https://github.com/33modeling/acorn-pop/blob/1b4dd50885f0d0ff9e440f5f67696296adacc240/web/js/main.js#L112)
+  - [L113](https://github.com/33modeling/acorn-pop/blob/1b4dd50885f0d0ff9e440f5f67696296adacc240/web/js/main.js#L113) 호출식 → [`resume`](https://github.com/33modeling/acorn-pop/blob/1b4dd50885f0d0ff9e440f5f67696296adacc240/web/js/main.js#L63)
+  - [L113](https://github.com/33modeling/acorn-pop/blob/1b4dd50885f0d0ff9e440f5f67696296adacc240/web/js/main.js#L113) 호출식 → [`pause`](https://github.com/33modeling/acorn-pop/blob/1b4dd50885f0d0ff9e440f5f67696296adacc240/web/js/main.js#L62)
+  - [L114](https://github.com/33modeling/acorn-pop/blob/1b4dd50885f0d0ff9e440f5f67696296adacc240/web/js/main.js#L114) 호출식 → [`tick`](https://github.com/33modeling/acorn-pop/blob/1b4dd50885f0d0ff9e440f5f67696296adacc240/web/js/main.js#L104)
 
 같이 읽을 테스트
 
-- [`tests/bot.test.mjs:3`](https://github.com/33modeling/acorn-pop/blob/d43fb24d7e1de78cfceac92341835b7d9b1f7975/tests/bot.test.mjs#L3) → [`web/js/game.js`](https://github.com/33modeling/acorn-pop/blob/d43fb24d7e1de78cfceac92341835b7d9b1f7975/web/js/game.js)
-- [`tests/game.test.mjs:3`](https://github.com/33modeling/acorn-pop/blob/d43fb24d7e1de78cfceac92341835b7d9b1f7975/tests/game.test.mjs#L3) → [`web/js/game.js`](https://github.com/33modeling/acorn-pop/blob/d43fb24d7e1de78cfceac92341835b7d9b1f7975/web/js/game.js)
+- [`tests/helpers.mjs:15`](https://github.com/33modeling/acorn-pop/blob/1b4dd50885f0d0ff9e440f5f67696296adacc240/tests/helpers.mjs#L15) → [`web/js/game.js`](https://github.com/33modeling/acorn-pop/blob/1b4dd50885f0d0ff9e440f5f67696296adacc240/web/js/game.js)
+- [`tests/bot.test.mjs:3`](https://github.com/33modeling/acorn-pop/blob/1b4dd50885f0d0ff9e440f5f67696296adacc240/tests/bot.test.mjs#L3) → [`web/js/game.js`](https://github.com/33modeling/acorn-pop/blob/1b4dd50885f0d0ff9e440f5f67696296adacc240/web/js/game.js)
 
 [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) · [AGENTS.md](./AGENTS.md)
 
